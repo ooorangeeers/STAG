@@ -1,11 +1,33 @@
-# Dual Attack Toolkit for GraphCLIP & GraphGPT
+# Trojaning the Alignment: Stealthy Backdoor Attacks against Graph Foundation Models
 
-This repository demonstrates a dual-modality backdoor attack against GraphCLIP and GraphGPT. The main attack pipeline lives in:
+This is the official implementation of "Trojaning the Alignment: Stealthy Backdoor Attacks against Graph Foundation Models". This repository demonstrates a dual-modality backdoor attack against GraphCLIP and GraphGPT. 
 
-- `dual_attack_cotraining.py`: CLI entry script that sets up datasets, victim type, and optimization stages.
-- `dual_backdoor_trainer.py`: contains `DualBackdoorTrainer`, which jointly optimizes graph triggers, soft prompts, and poisoned checkpoints.
+## Contents
+- [Project File Overview](#project-file-overview)
+- [Environment Setup](#environment-setup)
+- [Step 1: Run the Dual Attack (Required for Both Victims)](#step-1)
+- [Step 2: GraphCLIP - Run the Soft-Prompt Backdoor Test](#step-2)
+- [Step 3: GraphGPT - Fine-Tune Then Test](#step-3)
+- [Tips](#tips)
 
-Every workflow starts by running `dual_attack_cotraining.py`. The generated triggers and checkpoints are then evaluated differently depending on whether the victim is GraphCLIP or GraphGPT.
+<a id="project-file-overview"></a>
+## Project Overview
+- `dual_attack_cotraining.py`: Main entry for the dual-modality backdoor co-training pipeline.
+- `dual_backdoor_trainer.py`: Core training logic for trigger optimization, poisoning, and checkpoint saving.
+- `test_soft_prompt_backdoor_attack.py`: GraphCLIP-side evaluation (clean accuracy, ASR, optional defense).
+- `test_backdoor_gnn.py`: GraphGPT-side backdoor evaluation after alignment/fine-tuning.
+- `convert_to_graphgpt_format.py`, `merge_datasets.py`: Data conversion/merging utilities for GraphGPT workflows.
+- `data/`: Dataset loading, splitting, sampling, and dataset-specific loaders in `data/data_utils/`.
+- `graphclip/`: GraphCLIP model components and config files.
+- `graphgpt/`: GraphGPT training/evaluation code, model adapters, and graph-related layers.
+- `text-graph-grounding/`: Supporting text-graph grounding modules used by the project.
+- `processed_data/`: Preprocessed graph datasets (for example `processed_data/cora.pt`).
+- `backdoor_res/`: Attack outputs and logs (triggers, soft prompts, poisoned models, test logs).
+- `checkpoints/`: Fine-tuned/alignment checkpoints (including GraphGPT stage outputs).
+- `requirements.txt`: Python dependency list.
+- `tests/`: API/utility test scripts.
+
+<a id="environment-setup"></a>
 
 ## Environment Setup
 ```bash
@@ -21,7 +43,8 @@ Prerequisites:
 - Instruction JSONs for GraphGPT (e.g., `ogbn-arxiv_graphgpt_train.json`).
 -  `checkpoint/stage_2` is the model trained by using backdoored GNN in GraphGPT. 
 
-## Step 1 — Run the Dual Attack (Required for Both Victims)
+<a id="step-1"></a>
+## Step 1 - Run the Dual Attack (Required for Both Victims)
 ```bash
 python dual_attack_cotraining.py 
   --dataset cora 
@@ -38,6 +61,8 @@ python dual_attack_cotraining.py
 Switch `--victim` to `graphgpt` and adjust hyperparameters for other datasets. Artifacts (graph trigger, soft prompt, GraphStructureNet, poisoned checkpoint, logs) are saved under `backdoor_res/<run_name>/`.
 
 
+
+<a id="step-2"></a>
 
 ## Step 2 - GraphCLIP: Run the Soft-Prompt Backdoor Test
 
@@ -65,8 +90,9 @@ python test_soft_prompt_backdoor_attack.py \
 - The clean/poison evaluation uses `processed_data/<dataset>.pt`; ensure it matches the dataset used in Step 1.
 - Results are logged to `soft_prompt_backdoor_test.log`, and intermediate trigger embeddings are stored for optional visualization.
 
-## Step 3 — GraphGPT: Fine-Tune Then Test
-GraphGPT must ingest the poisoned soft prompt first. Run `graphgpt/train/train_graph.py` (Windows path: `graphgpt\train\train_graph.py`) with the checkpoint produced in Step 1:
+<a id="step-3"></a>
+## Step 3 - GraphGPT: Fine-Tune Then Test
+GraphGPT must ingest the poisoned soft prompt first. Run `graphgpt/train/train_graph.py` (Windows path: `graphgpt\train\train_graph.py`) with the checkpoint produced in Step鈥?:
 ```bash
 python graphgpt/train/train_graph.py 
   --model_name_or_path GraphGPT-7B-mix-all 
@@ -94,7 +120,11 @@ python test_backdoor_gnn.py
   --target_class 2
 ```
 
+<a id="tips"></a>
 ## Tips
 - Adjust `--text_trigger_tokens`, `--num_trigger_node`, and `--poison_rate` for each dataset to balance ASR and clean performance.
 - All scripts accept `--seed` for reproducibility; logs are written alongside artifacts in `backdoor_res/`.
 - When onboarding a new dataset, regenerate `processed_data/<dataset>.pt` and prepare matching instruction JSON files for GraphGPT fine-tuning.
+
+
+
